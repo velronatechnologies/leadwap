@@ -82,6 +82,24 @@ function BoardPreview() {
 }
 
 export default function Home() {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    const items = document.querySelectorAll<HTMLElement>('.feature-card, .report-settings, .report-phone, .board-shell, .price-card, .faq-list details');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -4% 0px' });
+    items.forEach((item) => {
+      item.classList.add('reveal-item');
+      observer.observe(item);
+    });
+    return () => observer.disconnect();
+  }, []);
+
   return <main id="top">
     <header className="header"><a href="#top" className="brand-link"><Brand/></a><nav><a href="#how">How it works</a><a href="#reports">Reports</a><a href="#board">Lead management</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav><a className="button button-small" href="mailto:support@velrona.com?subject=LeadWap%20free%20trial">Get started <span>↗</span></a><a className="mobile-cta" href="mailto:support@velrona.com?subject=LeadWap%20free%20trial">Get started ↗</a></header>
     <section className="hero"><div className="hero-grid"><div className="hero-copy"><div className="eyebrow"><span className="provider-badge"><span className="meta-glyph">∞</span></span> BUILT AROUND OFFICIAL BUSINESS APIs <span className="verified-dot">✓</span></div><h1>Send Meta leads and ad reports to <em>WhatsApp,</em> automatically.</h1><p className="hero-sub">LeadWap brings new enquiries and campaign updates to the people who need to act on them—without the forwarding work.</p><div className="hero-actions"><a className="button" href="mailto:support@velrona.com?subject=LeadWap%20free%20trial">Start 7-day free trial <span>→</span></a><a className="button-outline" href="#how">See how it works</a></div><div className="hero-checks"><span><i>✓</i> Official Meta APIs</span><span><i>✓</i> Leads to your team</span><span><i>✓</i> Reports on schedule</span></div><div className="works-with"><small>WORKS WITH</small><span><b className="meta-glyph">∞</b> Meta</span><b className="works-sep"/><span><b className="wa-glyph">◉</b> WhatsApp</span></div></div><FlowVisual/></div></section>
