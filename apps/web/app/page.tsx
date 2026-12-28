@@ -65,6 +65,35 @@ function PipelineDemo() {
     ? [['Divya', 'Sales'], ['Arun', 'Sales'], ['Karthik', 'Sales'], ['Priya', 'Team lead'], ['Meena', 'Sales']]
     : [['Owner', 'Daily · 9:00 am'], ['Marketing team', 'WhatsApp group'], ['Client', 'Arun Builders'], ['Agency manager', 'Weekly · Mon'], ['Sales head', 'Daily · 9:00 am']];
   const stages = kind === 'lead' ? ['Receive', 'Assign', 'Send'] : ['Fetch', 'Build', 'Send'];
+  useEffect(() => {
+    let recipientIndex = 0;
+    let stageTimer = 0;
+    let finishTimer = 0;
+    const advanceFlow = () => {
+      setActiveSource(recipientIndex);
+      setActiveRecipient(recipientIndex);
+      setProgress(0);
+      setPulse(true);
+      let stage = 0;
+      window.clearInterval(stageTimer);
+      window.clearTimeout(finishTimer);
+      stageTimer = window.setInterval(() => {
+        stage += 1;
+        setProgress(Math.min(stage, 2));
+        if (stage >= 2) window.clearInterval(stageTimer);
+      }, 330);
+      finishTimer = window.setTimeout(() => setPulse(false), 1250);
+      recipientIndex = (recipientIndex + 1) % 5;
+    };
+    const startTimer = window.setTimeout(advanceFlow, 650);
+    const loopTimer = window.setInterval(advanceFlow, 2600);
+    return () => {
+      window.clearTimeout(startTimer);
+      window.clearInterval(loopTimer);
+      window.clearInterval(stageTimer);
+      window.clearTimeout(finishTimer);
+    };
+  }, [kind]);
   const inputPaths = ['M215 40 C330 40 330 220 430 220', 'M215 140 C330 140 330 235 430 235', 'M215 250 C330 250 330 250 430 250', 'M215 360 C330 360 330 265 430 265', 'M215 460 C330 460 330 280 430 280'];
   const outputPaths = ['M570 220 C670 220 670 40 785 40', 'M570 235 C670 235 670 140 785 140', 'M570 250 C670 250 670 250 785 250', 'M570 265 C670 265 670 360 785 360', 'M570 280 C670 280 670 460 785 460'];
   const runDemo = (side: 'source' | 'recipient', index: number) => {
@@ -91,7 +120,7 @@ function PipelineDemo() {
       : progress === 1
         ? kind === 'lead' ? 'Assigning · round robin' : 'Building campaign report'
         : `Sending to ${recipients[activeRecipient][0]}`;
-  return <section className="pipeline-section" aria-label="Interactive delivery workflow"><div className="pipeline-wrap"><div className="pipeline-topline"><div className="pipeline-tabs"><button className={kind === 'lead' ? 'selected' : ''} onClick={() => { setKind('lead'); setActiveSource(0); setActiveRecipient(0); setProgress(0); setPulse(false); }}>♙ &nbsp; Lead delivery</button><button className={kind === 'report' ? 'selected' : ''} onClick={() => { setKind('report'); setActiveSource(0); setActiveRecipient(0); setProgress(0); setPulse(false); }}>▥ &nbsp; Report delivery</button></div><div className="api-route"><span>∞ &nbsp; Meta Graph API</span><i>→</i><span className="api-whatsapp">◉ &nbsp; WhatsApp Cloud API</span></div></div><div className="try-pill"><b>✣ TRY IT</b> Click “{kind === 'lead' ? 'Facebook Lead Ad' : 'Spend'}” below to send {kind === 'lead' ? 'a new lead' : 'the report'} to WhatsApp</div><div className={`pipeline-canvas ${pulse ? 'is-sending' : ''}`}><svg className="pipeline-connectors" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">{inputPaths.map((path, index) => <path className={pulse && activeSource === index ? 'active' : ''} d={path} key={`in-${index}`}/>)}{outputPaths.map((path, index) => <path className={pulse && activeRecipient === index ? 'active' : ''} d={path} key={`out-${index}`}/>)}{pulse && <g className="route-travelers"><circle r="5"><animateMotion path={inputPaths[activeSource]} dur=".52s" fill="freeze"/></circle><circle r="5"><animateMotion path={outputPaths[activeRecipient]} dur=".62s" begin=".38s" fill="freeze"/></circle></g>}</svg><div className="pipeline-sources">{sources.map(([title, subtitle], index) => <button className={`source-card ${activeSource === index ? 'active' : ''}`} key={`${title}-${subtitle}`} onClick={() => runDemo('source', index)}><span className="source-mark">∞</span><span><b>{title}</b><small>{subtitle}</small></span></button>)}</div><div className="pipeline-engine"><div className="engine-heading"><span className="brand-icon">L<span>↗</span></span><div><b>LeadWap</b><small>{kind === 'lead' ? 'Lead delivery' : 'Report scheduler'}</small></div><em><i/> Live</em></div><div className="engine-status">◉ &nbsp; {status}</div><div className="engine-steps">{stages.map((stage, index) => <span className={progress >= index ? 'lit' : ''} key={stage}>{stage}</span>)}</div><div className="engine-tags"><span>∞ &nbsp; Meta API</span><span>◉ &nbsp; WhatsApp API</span></div><div className="engine-count"><span>{kind === 'lead' ? 'Delivered today' : 'Report schedule'}</span><b>{kind === 'lead' ? 'Lead alert' : 'Daily · weekly'}</b></div></div><div className="pipeline-recipients">{recipients.map(([title, subtitle], index) => <button className={`recipient-card ${pulse && activeRecipient === index ? 'active' : ''}`} key={title} onClick={() => runDemo('recipient', index)}><span>◉</span><span className="recipient-copy"><b>{title}</b><small>{subtitle}</small></span></button>)}</div></div></div></section>;
+  return <section className="pipeline-section" aria-label="Interactive delivery workflow"><div className="pipeline-wrap"><div className="pipeline-topline"><div className="pipeline-tabs"><button className={kind === 'lead' ? 'selected' : ''} onClick={() => { setKind('lead'); setActiveSource(0); setActiveRecipient(0); setProgress(0); setPulse(false); }}>♙ &nbsp; Lead delivery</button><button className={kind === 'report' ? 'selected' : ''} onClick={() => { setKind('report'); setActiveSource(0); setActiveRecipient(0); setProgress(0); setPulse(false); }}>▥ &nbsp; Report delivery</button></div><div className="api-route"><span>∞ &nbsp; Meta Graph API</span><i>→</i><span className="api-whatsapp">◉ &nbsp; WhatsApp Cloud API</span></div></div><div className="try-pill"><b>✣ TRY IT</b> Click “{kind === 'lead' ? 'Facebook Lead Ad' : 'Spend'}” below to send {kind === 'lead' ? 'a new lead' : 'the report'} to WhatsApp</div><div className={`pipeline-canvas ${pulse ? 'is-sending' : ''}`}><svg className="pipeline-connectors" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">{inputPaths.map((path, index) => <path className={pulse && activeSource === index ? 'active' : ''} d={path} pathLength={100} key={`in-${index}`}/>)}{outputPaths.map((path, index) => <path className={pulse && activeRecipient === index ? 'active' : ''} d={path} pathLength={100} key={`out-${index}`}/>)}</svg><div className="pipeline-sources">{sources.map(([title, subtitle], index) => <button className={`source-card ${activeSource === index ? 'active' : ''}`} key={`${title}-${subtitle}`} onClick={() => runDemo('source', index)}><span className="source-mark">∞</span><span><b>{title}</b><small>{subtitle}</small></span></button>)}</div><div className="pipeline-engine"><div className="engine-heading"><span className="brand-icon">L<span>↗</span></span><div><b>LeadWap</b><small>{kind === 'lead' ? 'Lead delivery' : 'Report scheduler'}</small></div><em><i/> Live</em></div><div className="engine-status">◉ &nbsp; {status}</div><div className="engine-steps">{stages.map((stage, index) => <span className={progress >= index ? 'lit' : ''} key={stage}>{stage}</span>)}</div><div className="engine-tags"><span>∞ &nbsp; Meta API</span><span>◉ &nbsp; WhatsApp API</span></div><div className="engine-count"><span>{kind === 'lead' ? 'Delivered today' : 'Report schedule'}</span><b>{kind === 'lead' ? 'Lead alert' : 'Daily · weekly'}</b></div></div><div className="pipeline-recipients">{recipients.map(([title, subtitle], index) => <button className={`recipient-card ${pulse && activeRecipient === index ? 'active' : ''}`} key={title} onClick={() => runDemo('recipient', index)}><span>◉</span><span className="recipient-copy"><b>{title}</b><small>{subtitle}</small></span></button>)}</div></div></div></section>;
 }
 
 function BoardPreview() {
