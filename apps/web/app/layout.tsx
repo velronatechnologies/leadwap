@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './styles.css';
+import './motion.css';
 
 export const metadata: Metadata = {
   title: 'LeadWap — Meta leads & ad reports on WhatsApp',
