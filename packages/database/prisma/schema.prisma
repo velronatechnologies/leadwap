@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role { OWNER ADMIN MEMBER }
+enum LeadStatus { NEW CONTACTED QUALIFIED CLOSED LOST }
+enum Plan { STARTER GROWTH }
+enum SubscriptionState { TRIALING ACTIVE PAST_DUE EXPIRED CANCELED }
+enum ReportFrequency { DAILY WEEKLY }
+
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  passwordHash String
+  name String
+  verifiedAt DateTime?
+  createdAt DateTime @default(now())
+  memberships Membership[]
+  assignedLeads Lead[] @relation("LeadAssignee")
+  invitations Invitation[] @relation("Inviter")
+}
+model Workspace {
+  id String @id @default(cuid())
+  name String
+  createdAt DateTime @default(now())
+  memberships Membership[]
+  invitations Invitation[]
+  metaConnections MetaConnection[]
+  leads Lead[]
+  subscriptions Subscription[]
+  settings WorkspaceSettings?
+  deliveryLogs DeliveryLog[]
+  reports ReportSchedule[]
+}
+model Membership {
+  id String @id @default(cuid())
+  workspaceId String
+  userId String
+  role Role @default(MEMBER)
+  whatsappNumber String?
+  active Boolean @default(true)
+  joinedAt DateTime @default(now())
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([workspaceId, userId])
+  @@index([workspaceId, active])
+}
+model Invitation {
+  id String @id @default(cuid())
+  workspaceId String
+  email String
+  role Role @default(MEMBER)
+  tokenHash String @unique
+  expiresAt DateTime
+  acceptedAt DateTime?
+  invitedById String
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User @relation("Inviter", fields: [invitedById], references: [id])
+  @@index([workspaceId, email])
+}
+model MetaConnection {
+  id String @id @default(cuid())
+  workspaceId String
+  encryptedToken String
+  tokenExpiresAt DateTime
+  reconnectRequired Boolean @default(false)
+  pages Json
+  adAccounts Json
+  createdAt DateTime @default(now())
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@index([workspaceId])
+}
+model Lead {
+  id String @id @default(cuid())
+  workspaceId String
+  metaLeadId String
+  pageId String
+  formId String
+  campaignName String?
+  fullName String?
+  phoneEncrypted String?
+  email String?
+  fields Json
+  status LeadStatus @default(NEW)
+  notes String?
+  assignedToId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assignedTo User? @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  @@unique([workspaceId, metaLeadId])
+  @@index([workspaceId, status, createdAt])
+}
+model Subscription {
+  id String @id @default(cuid())
+  workspaceId String @unique
+  plan Plan @default(STARTER)
+  state SubscriptionState @default(TRIALING)
+  trialEndsAt DateTime
+  razorpaySubscriptionId String? @unique
+  currentPeriodEnd DateTime?
+  createdAt DateTime @default(now())
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+model WorkspaceSettings {
+  id String @id @default(cuid())
+  workspaceId String @unique
+  reportTime String @default("09:00")
+  timezone String @default("Asia/Kolkata")
+  notificationNumbers Json @default("[]")
+  leadTemplate String @default("lead_alert")
+  dailyReportTemplate String @default("daily_ad_report")
+  weeklyReportTemplate String @default("weekly_ad_report")
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+model DeliveryLog {
+  id String @id @default(cuid())
+  workspaceId String
+  type String
+  referenceId String
+  state String
+  failureCode String?
+  createdAt DateTime @default(now())
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@index([workspaceId, createdAt])
+}
+model ReportSchedule {
+  id String @id @default(cuid())
+  workspaceId String
+  adAccountId String
+  frequency ReportFrequency @default(DAILY)
+  active Boolean @default(true)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@unique([workspaceId, adAccountId])
+}
